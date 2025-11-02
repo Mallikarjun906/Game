@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+  <title>4-Player Random Number Game</title>
+  
+</head>
+<body>
+  <h1>🎮 4-Player Random Number Game 🎮</h1>
+  <p>Each player clicks their button to generate their number each round. After 4 rounds, the highest total wins!</p>
+  <div class="board" id="board"></div>
+  <button id="resetBtn">Reset Game</button>
+  <h2 id="result"></h2>
+
+  <script>
+    const board = document.getElementById('board');
+    const result = document.getElementById('result');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const players = 4;
+    const rounds = 4;
+    let currentRound = 0;
+    let totals = Array(players).fill(0);
+    let roundValues = Array.from({ length: players }, () => []);
+
+    function createBoard() {
+      board.innerHTML = '';
+      for (let i = 0; i < players; i++) {
+        const player = document.createElement('div');
+        player.classList.add('player');
+        player.id = 'player-' + i;
+        player.innerHTML = `
+          <h3>Player ${i + 1}</h3>
+          <div class="round-boxes" id="rounds-${i}"></div>
+          <div class="total" id="total-${i}">Total: 0</div>
+          <button class="playBtn" id="btn-${i}">Play Round</button>
+        `;
+        board.appendChild(player);
+      }
+    }
+
+    async function playForPlayer(playerIndex) {
+      if (roundValues[playerIndex].length >= rounds) return;
+      const playerDiv = document.getElementById(`player-${playerIndex}`);
+      const button = document.getElementById(`btn-${playerIndex}`);
+      button.disabled = true;
+      playerDiv.classList.add('highlight');
+
+      // Flicker animation before final number
+      const flickerTimes = 6;
+      for (let j = 0; j < flickerTimes; j++) {
+        const fakeNum = Math.floor(Math.random() * 10);
+        showTempNumber(playerIndex, fakeNum);
+        await sleep(100);
+      }
+
+      const num = Math.floor(Math.random() * 10);
+      roundValues[playerIndex].push(num);
+      totals[playerIndex] += num;
+
+      const roundBox = document.createElement('div');
+      roundBox.classList.add('round-box');
+      roundBox.textContent = num;
+      document.getElementById(`rounds-${playerIndex}`).appendChild(roundBox);
+
+      const totalElement = document.getElementById(`total-${playerIndex}`);
+      totalElement.textContent = `Total: ${totals[playerIndex]}`;
+      totalElement.classList.add('highlight');
+      await sleep(300);
+      totalElement.classList.remove('highlight');
+      playerDiv.classList.remove('highlight');
+
+      button.disabled = false;
+
+      checkGameEnd();
+    }
+
+    function showTempNumber(playerIndex, number) {
+      const temp = document.getElementById(`rounds-${playerIndex}`);
+      const tempBox = document.createElement('div');
+      tempBox.classList.add('round-box');
+      tempBox.textContent = number;
+      temp.appendChild(tempBox);
+      setTimeout(() => tempBox.remove(), 90);
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function checkGameEnd() {
+      const allRoundsDone = roundValues.every(p => p.length >= rounds);
+      if (allRoundsDone) endGame();
+    }
+
+    function endGame() {
+      const maxScore = Math.max(...totals);
+      const winners = totals.map((v, i) => (v === maxScore ? i + 1 : null)).filter(Boolean);
+
+      for (let i = 0; i < players; i++) {
+        const playerDiv = document.getElementById('player-' + i);
+        if (totals[i] === maxScore) {
+          playerDiv.classList.add('winner');
+        }
+        document.getElementById(`btn-${i}`).disabled = true;
+      }
+
+      if (winners.length === 1) {
+        result.textContent = `🏆 Player ${winners[0]} wins with ${maxScore} points!`;
+      } else {
+        result.textContent = `🤝 It's a tie between Players ${winners.join(', ')} with ${maxScore} points!`;
+      }
+    }
+
+    function resetGame() {
+      currentRound = 0;
+      totals = Array(players).fill(0);
+      roundValues = Array.from({ length: players }, () => []);
+      result.textContent = '';
+      createBoard();
+      attachEvents();
+    }
+
+    function attachEvents() {
+      for (let i = 0; i < players; i++) {
+        document.getElementById(`btn-${i}`).addEventListener('click', () => playForPlayer(i));
+      }
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+
+    createBoard();
+    attachEvents();
+  </script>
+</body>
+</html>
